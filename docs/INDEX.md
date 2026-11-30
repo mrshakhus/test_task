@@ -13,12 +13,14 @@
 
 ```text
 app.main:app → create_app → lifespan → Settings и ресурсы Database
-                       → пустой APIRouter с префиксом /api
+                       → /api/health/live (без БД)
+                       → /api/health/ready → SELECT 1
 
 Base.metadata ← app.db.models → среда Alembic → PostgreSQL
 ```
 
 - Бизнес-endpoint, прикладных ORM-моделей и revision пока нет.
+- Служебные health-endpoint проверяют доступность API и соединения с PostgreSQL.
 - Сохранены конфигурация, async engine/сессии, среда Alembic и Docker Compose.
 - Есть изолированные unit-тесты lifecycle, отсутствия бизнес-endpoint, названия API
   и сборки URL БД. Интеграционные тесты и отдельная тестовая БД не настроены.

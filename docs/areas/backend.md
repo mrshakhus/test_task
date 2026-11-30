@@ -8,7 +8,9 @@
 ## Расположение (Location)
 
 - [main.py](../../backend/app/main.py) — фабрика `create_app`, lifespan и `app`.
-- [api/](../../backend/app/api/) — пакет для будущих feature-модулей.
+- [api/health/router.py](../../backend/app/api/health/router.py),
+  [schemas.py](../../backend/app/api/health/schemas.py),
+  [service.py](../../backend/app/api/health/service.py) — служебные проверки здоровья.
 - [config/base.py](../../backend/app/config/base.py) — `Settings`, `load_settings`, URL БД.
 - [.env.example](../../backend/.env.example) — имена обязательных настроек без секретов.
 - [db/base.py](../../backend/app/db/base.py) — единый Base, mixins ID и timestamps.
@@ -19,6 +21,7 @@
 - [Dockerfile](../../backend/Dockerfile), [docker-compose.yml](../../backend/docker-compose.yml),
   [pyproject.toml](../../backend/pyproject.toml), [uv.lock](../../backend/uv.lock) — окружение.
 - [test_application.py](../../backend/tests/unit/test_application.py),
+  [test_health.py](../../backend/tests/unit/test_health.py),
   [test_database_url.py](../../backend/tests/unit/test_database_url.py),
   [conftest.py](../../backend/tests/unit/conftest.py) — unit-тесты и синтетические настройки.
 
@@ -26,8 +29,9 @@
 
 ### API и конфигурация
 
-- Entrypoint — `app.main:app`, title — `Example Project API`. Пустой роутер `/api`
-  не создаёт бизнес-endpoint; стандартная документация FastAPI остаётся доступной.
+- Entrypoint — `app.main:app`, title — `Example Project API`. Роутер `/api`
+  содержит только служебные health-endpoint; бизнес-endpoint отсутствуют.
+  Стандартная документация FastAPI остаётся доступной.
 - Импорты `main.py`, конфигурации и сессий не читают dotenv и не создают engine.
   `create_app()` загружает настройки только при входе в lifespan.
 - `Settings` требует непустые `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`,
@@ -54,6 +58,18 @@
   в том числе с исключением. Создание engine не проверяет доступность PostgreSQL.
 - `get_async_session` выдаёт и закрывает сессию текущего приложения, но не делает commit.
   Транзакцией владеет будущая бизнес-операция; без lifespan dependency выдаёт ошибку.
+
+### Health checks
+
+- `GET /api/health/live` → `200 {"status":"ok"}`, без обращения к БД.
+- `GET /api/health/ready` выполняет `SELECT 1` через сессию приложения:
+  успех → `200 {"status":"ok"}`, ошибка SQLAlchemy, подключения или таймаут →
+  `503 {"status":"unavailable"}`. Внутренние детали не включаются в ответ.
+- На ожидание SQL-запроса, включая получение соединения, отведено 2 секунды;
+  закрытие сессии выполняется dependency отдельно. Отмена запроса не подавляется.
+  Проверка не делает commit, не меняет данные и не проверяет схему или миграции.
+- Docker healthcheck API не настроен; health-endpoint вызываются явно.
+  Healthcheck PostgreSQL в Compose сохранён для порядка запуска сервисов.
 
 ### Миграции
 
@@ -84,8 +100,8 @@
   Запускает сервер на `127.0.0.1:8000`, читает рабочую конфигурацию в lifespan,
   миграции не применяет. Готовность БД этим запуском не подтверждается.
 - Compose-проект — `example-project`, сеть — `backend_network` с project-префиксом.
-  Фиксированных `container_name` нет. При создании следующего проекта сменить `name`
-  в Compose либо явно указать уникальный `--project-name`.
+  В Compose заданы фиксированные `container_name`; при создании следующего проекта
+  нужно изменить или убрать их и сменить `name` либо указать уникальный `--project-name`.
 - API публикуется на `127.0.0.1:8011`, PostgreSQL 16 — на `127.0.0.1:5011`.
   Внутри сети порты остаются `8000` и `5432`. Для одновременных копий нужны разные host-порты.
 - `docker compose up -d --build` собирает образы и запускает API, PostgreSQL и migrator.
@@ -107,13 +123,19 @@
   независимость приложений, title API, отсутствие бизнес-endpoint и сборку URL.
 - Используются синтетические настройки и подмены границ. Общий pytest не требует
   реальной БД, Docker или чтения рабочего `.env`; это не подтверждение интеграции с PostgreSQL.
+- Health-тесты проверяют HTTP-ответы с подменой сессии, отсутствие SQL для `live`,
+  ошибки подключения, таймаут и распространение отмены. Реальное выполнение `SELECT 1`
+  в PostgreSQL требует отдельной согласованной проверки.
 - Отдельной тестовой БД и интеграционных тестов нет. При добавлении работы с хранением
   их среда, изоляция и разрешения согласуются по [testing](../../.agents/rules/testing.md).
-- Coverage не измерено; наличие pytest-cov не означает полного покрытия.
+- Для целевого unit-покрытия health-модуля из `backend/`:
+  `uv run --no-sync pytest tests/unit/test_health.py --cov=app.api.health --cov-branch --cov-report=term-missing --cov-fail-under=100`.
+  Этот прогон измеряет только `app.api.health`, не всё приложение и не реальную интеграцию с БД.
 
 ## Сигналы обновления (BreakageSignals)
 
 - Изменились entrypoint, title, роутеры, зависимости, Python или Docker-запуск.
 - Изменились настройки, порты, сеть, mounts или поведение migrator.
+- Изменились health-маршруты, ответы, таймаут или настройка healthcheck в Compose.
 - Изменились фабрика, lifespan, владение engine/сессией/транзакцией или загрузка настроек.
 - Появились модели, revision, API-операции, внешние интеграции или новые уровни тестирования.
