@@ -1,0 +1,68 @@
+[project]
+name = "example-project-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.0",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy[asyncio]>=2.1.9",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "bandit[toml]>=1.9.4",
+    "basedpyright>=1.40.2",
+    "httpx>=0.28.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+# Exclude generated revisions, but keep the migration environment under linting.
+extend-exclude = ["app/alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "ANN", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.basedpyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+include = ["app", "tests"]
+exclude = [".venv", "app/alembic/versions"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+addopts = "-q --strict-markers --strict-config --ignore=data"
+
+[tool.coverage.run]
+branch = true
+source = ["app"]
+omit = ["app/alembic/*"]
+
+[tool.coverage.report]
+show_missing = true
+# Set fail_under after tests exist and a coverage baseline has been measured.
+
+[tool.bandit]
+# Scan migration code too; do not disable assert or other security checks globally.
+exclude_dirs = [".venv"]

@@ -1,0 +1,9 @@
+.git
+media
+data
+
+.venv
+__pycache__
+*.pyc
+.env
+.env.test
