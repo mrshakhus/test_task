@@ -19,7 +19,8 @@ app.main:app → create_app → lifespan → Settings и ресурсы Database
 Base.metadata ← app.db.models → среда Alembic → PostgreSQL
 ```
 
-- Бизнес-endpoint, прикладных ORM-моделей и revision пока нет.
+- Бизнес-endpoint и прикладных ORM-моделей нет. Добавлены тестовая модель
+  `TestRecord` и начальная revision для ручной проверки Alembic.
 - Служебные health-endpoint проверяют доступность API и соединения с PostgreSQL.
 - Сохранены конфигурация, async engine/сессии, среда Alembic и Docker Compose.
 - Есть изолированные unit-тесты lifecycle, отсутствия бизнес-endpoint, названия API

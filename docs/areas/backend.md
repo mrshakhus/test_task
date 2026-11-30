@@ -3,7 +3,8 @@
 ## Назначение
 
 Каркас FastAPI с проверяемой конфигурацией, асинхронными ресурсами PostgreSQL,
-средой Alembic и Docker Compose. Бизнес-endpoint, прикладных моделей и revision нет.
+средой Alembic и Docker Compose. Бизнес-endpoint и прикладных моделей нет;
+для проверки миграций есть тестовая таблица `test_records`.
 
 ## Расположение (Location)
 
@@ -16,8 +17,9 @@
 - [db/base.py](../../backend/app/db/base.py) — единый Base, mixins ID и timestamps.
 - [db/session.py](../../backend/app/db/session.py) — `Database`, engine, sessionmaker и dependency.
 - [models/__init__.py](../../backend/app/db/models/__init__.py) — место регистрации новых моделей.
+- [models/test_record.py](../../backend/app/db/models/test_record.py) — модель `TestRecord`.
 - [alembic.ini](../../backend/app/alembic.ini), [env.py](../../backend/app/alembic/env.py),
-  [versions/](../../backend/app/alembic/versions/) — настройки, среда и будущая история миграций.
+  [versions/](../../backend/app/alembic/versions/) — настройки, среда и история миграций.
 - [Dockerfile](../../backend/Dockerfile), [docker-compose.yml](../../backend/docker-compose.yml),
   [pyproject.toml](../../backend/pyproject.toml), [uv.lock](../../backend/uv.lock) — окружение.
 - [test_application.py](../../backend/tests/unit/test_application.py),
@@ -73,7 +75,13 @@
 
 ### Миграции
 
-- Alembic импортирует пакет моделей и использует `Base.metadata`; история пока пустая.
+- Alembic импортирует пакет моделей и использует `Base.metadata`.
+- Начальная revision [ddc6d0ee631e](../../backend/app/alembic/versions/ddc6d0ee631e_add_test_records_table.py)
+  (`down_revision=None`) создаёт тестовую таблицу `test_records`.
+  Единственное поле `id` — непустой автоинкрементный Integer, первичный ключ,
+  унаследованный моделью `TestRecord` от `AutoincrementIDMixin`.
+  `downgrade` удаляет таблицу вместе с её данными. API для неё нет.
+  Наличие revision в репозитории не подтверждает её применение к БД.
 - Обычный запуск явно вызывает `load_settings()`. Online-режим использует async engine
   с `NullPool`, сравнение типов включено.
 - Через `Config.attributes["connection"]` можно передать синхронный SQLAlchemy Connection:
