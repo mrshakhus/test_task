@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     postgres_host: str = Field(min_length=1)
     postgres_port: int = Field(default=5432, ge=1, le=65535)
     postgres_db: str = Field(min_length=1)
+    ooobs_api_token: SecretStr | None = Field(default=None, min_length=1)
 
     @property
     def database_url(self) -> URL:

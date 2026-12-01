@@ -52,10 +52,10 @@ def test_creation_defers_configuration_and_database_resources(
     assert not hasattr(application.state, "database")
 
 
-def test_application_has_no_business_endpoints() -> None:
+def test_application_exposes_report_and_health_endpoints() -> None:
     application = main.create_app()
 
-    assert set(application.openapi()["paths"]) == {"/api/health/live", "/api/health/ready"}
+    assert set(application.openapi()["paths"]) == {"/", "/api/health/live", "/api/health/ready"}
 
 
 @pytest.mark.parametrize("explicit_settings", [True, False], ids=["explicit", "loaded"])

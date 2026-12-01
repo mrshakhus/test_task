@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI
 
 from app.api.health.router import router as health_router
+from app.api.report.router import router as report_router
 from app.config.base import Settings, load_settings
 from app.db.session import create_database
 
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_router = APIRouter(prefix="/api")
     api_router.include_router(health_router)
     application.include_router(api_router)
+    application.include_router(report_router)
     return application
 
 
